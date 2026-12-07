@@ -32,19 +32,36 @@ def apply_moving_average_filter(arr, window_size=5):
     smoothed = df.rolling(window=window_size, min_periods=1, center=True).mean()
     return smoothed.values.astype(np.float32)
 
+def load_paired_sample(angles_filepath, apply_filter=True):
+    ang = interpolate_missing_values(load_uiprmd_file(angles_filepath))
+    if apply_filter:
+        ang = apply_moving_average_filter(ang)
+    pos_filepath = angles_filepath.replace('_angles.txt', '_positions.txt')
+    if os.path.exists(pos_filepath):
+        pos = interpolate_missing_values(load_uiprmd_file(pos_filepath))
+        if apply_filter:
+            pos = apply_moving_average_filter(pos)
+        min_len = min(len(ang), len(pos))
+        return np.concatenate([ang[:min_len], pos[:min_len]], axis=1).astype(np.float32)
+    return ang
+
 def load_uiprmd_data(data_dir, data_type='angles', apply_filter=True):
-    pattern = os.path.join(data_dir, f'*_{data_type}.txt')
+    search_type = 'angles' if data_type == 'both' else data_type
+    pattern = os.path.join(data_dir, f'*_{search_type}.txt')
     files = sorted(glob.glob(pattern))
     if not files:
-        raise FileNotFoundError(f"{data_type} dosyalari bulunamadi: {data_dir}")
+        raise FileNotFoundError(f"{search_type} dosyalari bulunamadi: {data_dir}")
 
     X_list, y_list = [], []
     for fpath in files:
         m_id, s_id, e_id, _ = parse_filename(fpath)
-        data = load_uiprmd_file(fpath)
-        data = interpolate_missing_values(data)
-        if apply_filter:
-            data = apply_moving_average_filter(data)
+        if data_type == 'both':
+            data = load_paired_sample(fpath, apply_filter=apply_filter)
+        else:
+            data = load_uiprmd_file(fpath)
+            data = interpolate_missing_values(data)
+            if apply_filter:
+                data = apply_moving_average_filter(data)
         X_list.append(data)
         y_list.append(m_id - 1)
 
