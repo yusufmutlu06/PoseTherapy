@@ -10,6 +10,7 @@ from src.dataset import get_dataloaders
 from src.models.lstm_model import RehabLSTM
 from src.models.cnn_model import Rehab1DCNN
 from src.models.gru_model import RehabGRU
+from src.models.cnn_lstm_model import RehabCNNLSTM
 
 def set_seed(seed=42):
     random.seed(seed)
@@ -25,6 +26,8 @@ def build_model(model_type, n_features, n_classes):
         return Rehab1DCNN(input_size=n_features, num_classes=n_classes)
     elif model_type.lower() == 'gru':
         return RehabGRU(input_size=n_features, hidden_size=64, num_classes=n_classes)
+    elif model_type.lower() == 'cnn_lstm':
+        return RehabCNNLSTM(input_size=n_features, hidden_size=64, num_classes=n_classes)
     raise ValueError("Gecersiz model tipi")
 
 def train_one_epoch(model, loader, criterion, optimizer, device):
@@ -63,7 +66,7 @@ def evaluate_epoch(model, loader, criterion, device):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--model', type=str, default='lstm', choices=['lstm', 'cnn', 'gru'])
+    parser.add_argument('--model', type=str, default='lstm', choices=['lstm', 'cnn', 'gru', 'cnn_lstm'])
     parser.add_argument('--epochs', type=int, default=55)
     parser.add_argument('--batch_size', type=int, default=16)
     parser.add_argument('--lr', type=float, default=0.001)

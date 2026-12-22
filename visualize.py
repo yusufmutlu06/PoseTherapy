@@ -10,6 +10,7 @@ from src.dataset import get_dataloaders
 from src.models.lstm_model import RehabLSTM
 from src.models.gru_model import RehabGRU
 from src.models.cnn_model import Rehab1DCNN
+from src.models.cnn_lstm_model import RehabCNNLSTM
 
 def build_model(model_type, n_features, n_classes):
     if model_type.lower() == 'lstm':
@@ -18,11 +19,13 @@ def build_model(model_type, n_features, n_classes):
         return RehabGRU(input_size=n_features, hidden_size=64, num_classes=n_classes)
     elif model_type.lower() == 'cnn':
         return Rehab1DCNN(input_size=n_features, num_classes=n_classes)
+    elif model_type.lower() == 'cnn_lstm':
+        return RehabCNNLSTM(input_size=n_features, hidden_size=64, num_classes=n_classes)
     raise ValueError("Gecersiz model")
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--model', type=str, default='lstm', choices=['lstm', 'gru', 'cnn'])
+    parser.add_argument('--model', type=str, default='lstm', choices=['lstm', 'gru', 'cnn', 'cnn_lstm'])
     args = parser.parse_args()
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')

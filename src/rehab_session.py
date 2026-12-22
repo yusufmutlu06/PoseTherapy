@@ -98,10 +98,6 @@ class RehabSession:
 
         ex = self.selected_exercise if self.mode == "manual" else self.active_exercise
         if ex in self.upper_exercises:
-            if ex == "Wall Slide":
-                if r_upper and l_upper:
-                    return True, ""
-                return False, "Her iki kolunuz ve omuzunuz gorunmeli"
             if r_upper or l_upper:
                 return True, ""
             return False, "Omuz, dirsek ve kalcaniz kamerada gorunmeli"
@@ -121,7 +117,8 @@ class RehabSession:
         self.state = "START"
         self.rep_start_time = self.session_time
         self.recognizer.reset()
-        self.analyzer.calc.reset()
+        self.analyzer.reset()
+        self.scoring_engine.reset_live()
         self.reset_rep_tracker()
         if mode == "manual":
             self.active_exercise = self.selected_exercise
@@ -150,7 +147,8 @@ class RehabSession:
         self._last_wall_time = None
         self.rep_start_time = 0.0
         self.recognizer.reset()
-        self.analyzer.calc.reset()
+        self.analyzer.reset()
+        self.scoring_engine.reset_live()
         self.reset_rep_tracker()
         self.last_rep_score = 0
         self.last_deductions = []
@@ -297,8 +295,8 @@ class RehabSession:
             and rep_dur >= 0.90
         ):
             self._record_completed_rep(self.last_analysis, self.rep_best_angle or 0.0, count_inc=True)
-        self.state = "START"
-        self.reset_rep_tracker()
+            self.state = "START"
+            self.reset_rep_tracker()
 
     def process_frame(self, frame, frame_dt=None):
         if frame_dt is not None:
@@ -335,7 +333,8 @@ class RehabSession:
 
             if self.active_exercise != self.prev_exercise:
                 self.state = "START"
-                self.analyzer.calc.reset()
+                self.analyzer.reset()
+                self.scoring_engine.reset_live()
                 self.reset_rep_tracker()
                 self.prev_exercise = self.active_exercise
 
@@ -400,7 +399,11 @@ class RehabSession:
                 feedback = "Harekete baslayin veya yukaridan egzersiz secin"
 
         q_score, q_label = self.scoring_engine.get_live_quality_indicator(
-            analysis['compensations'] if analysis else [], is_visible, pose_valid
+            analysis['compensations'] if analysis else [],
+            is_visible,
+            pose_valid,
+            analysis=analysis,
+            state=state
         )
 
         guide = EXERCISE_GUIDES.get(self.active_exercise)

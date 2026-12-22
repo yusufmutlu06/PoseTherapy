@@ -4,6 +4,12 @@ class ExerciseAnalyzer:
     def __init__(self):
         self.calc = AngleCalculator()
         self._active_tri_side = None
+        self._calf_base = None
+
+    def reset(self):
+        self.calc.reset()
+        self._active_tri_side = None
+        self._calf_base = None
 
     def _vis(self, pt):
         return pt.get('vis', pt.get('visibility', 1.0))
@@ -69,14 +75,20 @@ class ExerciseAnalyzer:
                 pose_valid = False
                 compensations.append("Kolu one degil tam yana dogru kaldir")
 
-        if self.calc.get_trunk_lateral_tilt(lm) > 12.0:
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 12.0:
             compensations.append("Govdeni yana egme")
+            form_penalty += min(22.0, (tilt - 12.0) * 1.8)
         sh_tilt_limit = 10.0 if angle < 120.0 else 15.0
-        if abs(lm[12]['x'] - lm[11]['x']) > 0.10 and self.calc.get_shoulder_level_tilt(lm) > sh_tilt_limit:
+        sh_tilt = self.calc.get_shoulder_level_tilt(lm)
+        if abs(lm[12]['x'] - lm[11]['x']) > 0.10 and sh_tilt > sh_tilt_limit:
             compensations.append("Omuzunu yukari cekme")
+            form_penalty += min(15.0, (sh_tilt - sh_tilt_limit) * 1.5)
         el_ang = self.calc.calculate_2d_angle(wr, el, sh)
         if el_ang < 145.0:
             compensations.append("Dirsegini duz tut")
+            form_penalty += min(20.0, (145.0 - el_ang) * 0.8)
 
         return {
             'exercise': 'Shoulder Abduction',
@@ -88,7 +100,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 95.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_shoulder_flexion(self, lm):
@@ -110,11 +123,15 @@ class ExerciseAnalyzer:
             pose_valid = False
             compensations.append("Kolu kamera alaninda net tut")
 
-        if self.calc.get_trunk_lateral_tilt(lm) > 13.0:
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 13.0:
             compensations.append("Govdeni geriye ya da yana egme")
+            form_penalty += min(22.0, (tilt - 13.0) * 1.8)
         el_ang = self.calc.calculate_2d_angle(wr, el, sh)
         if el_ang < 145.0:
             compensations.append("Dirsegini kirma")
+            form_penalty += min(20.0, (145.0 - el_ang) * 0.8)
 
         return {
             'exercise': 'Shoulder Flexion',
@@ -126,7 +143,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 100.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_shoulder_extension(self, lm):
@@ -155,12 +173,16 @@ class ExerciseAnalyzer:
                 pose_valid = False
                 compensations.append("Kolu one degil arkaya dogru uzat")
 
-        if self.calc.get_trunk_lateral_tilt(lm) > 15.0:
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 15.0:
             compensations.append("One dogru cok fazla egilme")
+            form_penalty += min(22.0, (tilt - 15.0) * 1.8)
 
         el_ang = self.calc.calculate_2d_angle(wr, el, sh)
         if el_ang < 140.0:
             compensations.append("Dirsegini duz tut")
+            form_penalty += min(20.0, (140.0 - el_ang) * 0.8)
 
         return {
             'exercise': 'Shoulder Extension',
@@ -172,7 +194,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 50.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_shoulder_rotation(self, lm):
@@ -196,21 +219,24 @@ class ExerciseAnalyzer:
         pose_valid, msg = self._is_upper_posture_valid(lm)
         if not pose_valid:
             compensations.append(msg)
+        form_penalty = 0.0
         elbow_angle = r_el if active_side == "right" else l_el
-        if abs(elbow_angle - 90.0) > 25.0:
-            pose_valid = False
+        el_err = abs(elbow_angle - 90.0)
+        if el_err > 45.0:
             compensations.append("Dirsegini 90 derecede sabit tut")
+            form_penalty += min(22.0, (el_err - 45.0) * 0.7)
         return {
             'exercise': 'Shoulder Rotation',
             'angle': angle,
             'active_side': active_side,
-            'target_met': angle >= 60.0 and pose_valid,
-            'start_thresh': 25.0,
-            'peak_thresh': 60.0,
-            'ideal_peak': 85.0,
+            'target_met': angle >= 30.0 and pose_valid,
+            'start_thresh': 12.0,
+            'peak_thresh': 30.0,
+            'ideal_peak': 48.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_shoulder_scaption(self, lm):
@@ -232,14 +258,20 @@ class ExerciseAnalyzer:
             pose_valid = False
             compensations.append("Kolu kamera alaninda net tut")
 
-        if self.calc.get_trunk_lateral_tilt(lm) > 13.0:
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 13.0:
             compensations.append("Govdeni yana egme")
+            form_penalty += min(22.0, (tilt - 13.0) * 1.8)
         sh_tilt_limit = 11.0 if angle < 120.0 else 15.0
-        if abs(lm[12]['x'] - lm[11]['x']) > 0.10 and self.calc.get_shoulder_level_tilt(lm) > sh_tilt_limit:
+        sh_tilt = self.calc.get_shoulder_level_tilt(lm)
+        if abs(lm[12]['x'] - lm[11]['x']) > 0.10 and sh_tilt > sh_tilt_limit:
             compensations.append("Omuzunu yukari cekme")
+            form_penalty += min(15.0, (sh_tilt - sh_tilt_limit) * 1.5)
         el_ang = self.calc.calculate_2d_angle(wr, el, sh)
         if el_ang < 140.0:
             compensations.append("Dirsegini duz tut")
+            form_penalty += min(20.0, (140.0 - el_ang) * 0.8)
 
         return {
             'exercise': 'Shoulder Scaption',
@@ -251,22 +283,38 @@ class ExerciseAnalyzer:
             'ideal_peak': 100.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_wall_slide(self, lm):
         r_angle = self.calc.calculate_2d_angle(lm[14], lm[12], lm[24])
         l_angle = self.calc.calculate_2d_angle(lm[13], lm[11], lm[23])
-        avg_angle = (r_angle + l_angle) / 2.0
-        avg_angle = self.calc.smooth_angle("wall_slide", avg_angle)
+        r_vis = min(self._vis(lm[12]), self._vis(lm[14]), self._vis(lm[24]))
+        l_vis = min(self._vis(lm[11]), self._vis(lm[13]), self._vis(lm[23]))
+        if r_vis >= 0.45 and l_vis < 0.45:
+            raw_angle = r_angle
+            both_vis = False
+        elif l_vis >= 0.45 and r_vis < 0.45:
+            raw_angle = l_angle
+            both_vis = False
+        else:
+            raw_angle = (r_angle + l_angle) / 2.0
+            both_vis = True
+        avg_angle = self.calc.smooth_angle("wall_slide", raw_angle)
         compensations = []
         pose_valid, msg = self._is_upper_posture_valid(lm)
         if not pose_valid:
             compensations.append(msg)
-        if self.calc.get_symmetry_difference(r_angle, l_angle) > 15.0:
+        form_penalty = 0.0
+        sym = self.calc.get_symmetry_difference(r_angle, l_angle)
+        if both_vis and sym > 18.0:
             compensations.append("Iki kolunu esit yukseklikte kaydir")
-        if self.calc.get_trunk_lateral_tilt(lm) > 10.0:
+            form_penalty += min(18.0, (sym - 18.0) * 0.9)
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 12.0:
             compensations.append("Govdeni dik tut")
+            form_penalty += min(20.0, (tilt - 12.0) * 1.8)
         return {
             'exercise': 'Wall Slide',
             'angle': avg_angle,
@@ -277,7 +325,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 145.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_biceps_curl(self, lm):
@@ -294,11 +343,15 @@ class ExerciseAnalyzer:
         pose_valid, msg = self._is_upper_posture_valid(lm)
         if not pose_valid:
             compensations.append(msg)
+        form_penalty = 0.0
         if sh_ang > 45.0:
             pose_valid = False
             compensations.append("Ust kolunu govde yaninda sabit tut")
-        if self.calc.get_trunk_lateral_tilt(lm) > 12.0:
+            form_penalty += min(24.0, (sh_ang - 45.0) * 1.0)
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 12.0:
             compensations.append("Govdeni yana sallama")
+            form_penalty += min(20.0, (tilt - 12.0) * 1.8)
         return {
             'exercise': 'Biceps Curl',
             'angle': angle,
@@ -309,7 +362,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 35.0,
             'is_increasing': False,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_triceps_extension(self, lm):
@@ -334,8 +388,11 @@ class ExerciseAnalyzer:
         pose_valid, msg = self._is_upper_posture_valid(lm)
         if not pose_valid:
             compensations.append(msg)
-        if self.calc.get_trunk_lateral_tilt(lm) > 12.0:
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 12.0:
             compensations.append("Govdeni dik tut")
+            form_penalty += min(20.0, (tilt - 12.0) * 1.8)
         return {
             'exercise': 'Triceps Extension',
             'angle': angle,
@@ -346,7 +403,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 165.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_squat(self, lm):
@@ -365,21 +423,28 @@ class ExerciseAnalyzer:
         pose_valid = max(r_vis, l_vis) >= 0.45
         if not pose_valid:
             compensations.append("Ayaklarin ve dizlerin kamerada gorunmeli")
-        if r_vis >= 0.5 and l_vis >= 0.5 and self.calc.get_symmetry_difference(r_knee, l_knee) > 18.0:
+        form_penalty = 0.0
+        sym = self.calc.get_symmetry_difference(r_knee, l_knee)
+        is_front_view = abs(lm[12]['x'] - lm[11]['x']) > 0.12
+        if is_front_view and r_vis >= 0.5 and l_vis >= 0.5 and sym > 22.0:
             compensations.append("Iki dizine esit yuk ver")
-        if self.calc.get_trunk_lateral_tilt(lm) > 14.0:
+            form_penalty += min(18.0, (sym - 22.0) * 0.8)
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 18.0:
             compensations.append("Govdeni dik tut")
+            form_penalty += min(20.0, (tilt - 18.0) * 1.4)
         return {
             'exercise': 'Squat',
             'angle': avg_knee,
             'active_side': 'bilateral',
-            'target_met': avg_knee <= 105.0 and pose_valid,
+            'target_met': avg_knee <= 115.0 and pose_valid,
             'start_thresh': 155.0,
-            'peak_thresh': 105.0,
-            'ideal_peak': 85.0,
+            'peak_thresh': 115.0,
+            'ideal_peak': 90.0,
             'is_increasing': False,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_forward_lunge(self, lm):
@@ -391,8 +456,11 @@ class ExerciseAnalyzer:
         pose_valid = max(self._vis(lm[28]), self._vis(lm[27])) >= 0.45
         if not pose_valid:
             compensations.append("Bacaklarin ve ayaklarin tamamen gorunmeli")
-        if self.calc.get_trunk_lateral_tilt(lm) > 20.0:
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 20.0:
             compensations.append("Govdeni cok fazla egme, dik dur")
+            form_penalty += min(22.0, (tilt - 20.0) * 1.8)
         return {
             'exercise': 'Forward Lunge',
             'angle': front_knee,
@@ -403,7 +471,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 88.0,
             'is_increasing': False,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_side_lunge(self, lm):
@@ -416,10 +485,14 @@ class ExerciseAnalyzer:
         pose_valid = max(self._vis(lm[28]), self._vis(lm[27])) >= 0.45
         if not pose_valid:
             compensations.append("Bacaklarin ve ayaklarin tamamen gorunmeli")
+        form_penalty = 0.0
         if straight_knee < 140.0:
             compensations.append("Diger bacagini duz tut")
-        if self.calc.get_trunk_lateral_tilt(lm) > 22.0:
+            form_penalty += min(20.0, (140.0 - straight_knee) * 0.8)
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 22.0:
             compensations.append("Govdeni merkezde dik tut")
+            form_penalty += min(20.0, (tilt - 22.0) * 1.8)
         return {
             'exercise': 'Side Lunge',
             'angle': bent_knee,
@@ -430,7 +503,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 100.0,
             'is_increasing': False,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_single_leg_balance(self, lm):
@@ -440,11 +514,14 @@ class ExerciseAnalyzer:
         dy = (abs(r_ankle_y - l_ankle_y) / torso_h) * 100.0
         angle = self.calc.smooth_angle("balance_dy", dy)
         compensations = []
-        pose_valid = self._vis(lm[28]) >= 0.45 and self._vis(lm[27]) >= 0.45
+        pose_valid = max(self._vis(lm[28]), self._vis(lm[27])) >= 0.35 and min(self._vis(lm[28]), self._vis(lm[27])) >= 0.25
         if not pose_valid:
             compensations.append("Ayaklarin tamamen gorunmeli")
-        if self.calc.get_trunk_lateral_tilt(lm) > 14.0:
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 15.0:
             compensations.append("Dengeni koru, govdeni egme")
+            form_penalty += min(22.0, (tilt - 15.0) * 1.8)
         return {
             'exercise': 'Single Leg Balance',
             'angle': angle,
@@ -455,7 +532,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 32.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_standing_hip_abduction(self, lm):
@@ -472,10 +550,14 @@ class ExerciseAnalyzer:
         pose_valid = min(self._vis(lm[24]), self._vis(lm[23])) >= 0.45 and max(self._vis(lm[26]), self._vis(lm[25])) >= 0.45
         if not pose_valid:
             compensations.append("Kalcan ve bacaklarin kamerada gorunmeli")
+        form_penalty = 0.0
         if knee_ang < 145.0:
             compensations.append("Dizini bukmeden bacagi yana ac")
-        if self.calc.get_trunk_lateral_tilt(lm) > 13.0:
+            form_penalty += min(20.0, (145.0 - knee_ang) * 0.8)
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 13.0:
             compensations.append("Govdeni yana kaydirma")
+            form_penalty += min(20.0, (tilt - 13.0) * 1.8)
         return {
             'exercise': 'Standing Hip Abduction',
             'angle': angle,
@@ -486,7 +568,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 126.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_straight_leg_raise(self, lm):
@@ -500,12 +583,17 @@ class ExerciseAnalyzer:
         pose_valid = max(r_vis, l_vis) >= 0.45
         if not pose_valid:
             compensations.append("Bacagin tamamen gorunmeli")
+        form_penalty = 0.0
         knee_ang = self.calc.calculate_2d_angle(lm[24], lm[26], lm[28]) if active_side == "right" else self.calc.calculate_2d_angle(lm[23], lm[25], lm[27])
         if knee_ang < 145.0:
             pose_valid = False
             compensations.append("Dizini bukmeden duz kaldir")
-        if self.calc.get_trunk_lateral_tilt(lm) > 14.0:
+            form_penalty += min(24.0, (145.0 - knee_ang) * 0.8)
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        is_lying = tilt > 55.0
+        if not is_lying and tilt > 15.0:
             compensations.append("Govdeni dik tut")
+            form_penalty += min(20.0, (tilt - 15.0) * 1.8)
         return {
             'exercise': 'Straight Leg Raise',
             'angle': angle,
@@ -516,7 +604,8 @@ class ExerciseAnalyzer:
             'ideal_peak': 102.0,
             'is_increasing': False,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_calf_raise(self, lm):
@@ -525,8 +614,8 @@ class ExerciseAnalyzer:
         torso_h = self.calc.get_torso_height(lm)
         r_lift = max(0.0, (r_toe['y'] - r_heel['y']) / torso_h) * 100.0
         l_lift = max(0.0, (l_toe['y'] - l_heel['y']) / torso_h) * 100.0
-        rise = max(r_lift, l_lift)
-        rise = self.calc.smooth_angle("calf_rise", rise)
+        raw_rise = (r_lift + l_lift) / 2.0
+        rise = self.calc.smooth_angle("calf_rise", raw_rise)
         compensations = []
         pose_valid = max(
             min(self._vis(r_heel), self._vis(r_toe)),
@@ -534,24 +623,55 @@ class ExerciseAnalyzer:
         ) >= 0.40
         if not pose_valid:
             compensations.append("Ayak parmak uclarin ve topuklarin gorunmeli")
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 14.0:
+            compensations.append("Govdeni dik tut")
+            form_penalty += min(18.0, (tilt - 14.0) * 1.6)
         return {
             'exercise': 'Calf Raise',
             'angle': rise,
             'active_side': 'bilateral',
-            'target_met': rise >= 10.0 and pose_valid,
-            'start_thresh': 3.5,
-            'peak_thresh': 10.0,
-            'ideal_peak': 15.0,
+            'target_met': rise >= 9.2 and pose_valid,
+            'start_thresh': 6.5,
+            'peak_thresh': 9.2,
+            'ideal_peak': 12.0,
             'is_increasing': True,
             'pose_valid': pose_valid,
-            'compensations': compensations
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
         }
 
     def analyze_sit_to_stand(self, lm):
-        res = self.analyze_squat(lm)
-        res['exercise'] = 'Sit to Stand'
-        res['start_thresh'] = 150.0
-        res['peak_thresh'] = 110.0
-        res['ideal_peak'] = 95.0
-        res['target_met'] = res['angle'] <= 110.0 and res['pose_valid']
-        return res
+        r_knee = self.calc.smooth_angle("sts_r", self.calc.calculate_2d_angle(lm[24], lm[26], lm[28]))
+        l_knee = self.calc.smooth_angle("sts_l", self.calc.calculate_2d_angle(lm[23], lm[25], lm[27]))
+        r_vis = min(self._vis(lm[24]), self._vis(lm[26]), self._vis(lm[28]))
+        l_vis = min(self._vis(lm[23]), self._vis(lm[25]), self._vis(lm[27]))
+        if r_vis >= 0.5 and l_vis < 0.45:
+            avg_knee = r_knee
+        elif l_vis >= 0.5 and r_vis < 0.45:
+            avg_knee = l_knee
+        else:
+            avg_knee = (r_knee + l_knee) / 2.0
+        compensations = []
+        pose_valid = max(r_vis, l_vis) >= 0.45
+        if not pose_valid:
+            compensations.append("Ayaklarin ve dizlerin kamerada gorunmeli")
+        form_penalty = 0.0
+        tilt = self.calc.get_trunk_lateral_tilt(lm)
+        if tilt > 28.0:
+            compensations.append("Govdeni cok fazla egme")
+            form_penalty += min(18.0, (tilt - 28.0) * 1.4)
+        return {
+            'exercise': 'Sit to Stand',
+            'angle': avg_knee,
+            'active_side': 'bilateral',
+            'target_met': avg_knee <= 112.0 and pose_valid,
+            'start_thresh': 150.0,
+            'peak_thresh': 112.0,
+            'ideal_peak': 95.0,
+            'is_increasing': False,
+            'pose_valid': pose_valid,
+            'compensations': compensations,
+            'form_penalty': round(form_penalty, 1)
+        }

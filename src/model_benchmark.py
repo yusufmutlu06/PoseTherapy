@@ -8,6 +8,7 @@ from src.dataset import get_dataloaders
 from src.models.lstm_model import RehabLSTM
 from src.models.gru_model import RehabGRU
 from src.models.cnn_model import Rehab1DCNN
+from src.models.cnn_lstm_model import RehabCNNLSTM
 from src.data_preprocessing import (
     load_uiprmd_file,
     interpolate_missing_values,
@@ -23,13 +24,15 @@ def build_model(model_type, n_features, n_classes):
         return RehabGRU(input_size=n_features, hidden_size=64, num_classes=n_classes)
     elif t == 'cnn':
         return Rehab1DCNN(input_size=n_features, num_classes=n_classes)
+    elif t == 'cnn_lstm':
+        return RehabCNNLSTM(input_size=n_features, hidden_size=64, num_classes=n_classes)
     raise ValueError("Gecersiz model")
 
 def evaluate_all_models():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     results = []
 
-    for model_type in ['lstm', 'gru', 'cnn']:
+    for model_type in ['lstm', 'gru', 'cnn', 'cnn_lstm']:
         model_path = f"best_uiprmd_{model_type}.pt"
         if not os.path.exists(model_path):
             continue

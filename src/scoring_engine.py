@@ -2,6 +2,10 @@ class ScoringEngine:
     def __init__(self):
         self.last_score = 0
         self.deductions = []
+        self.live_ema = None
+
+    def reset_live(self):
+        self.live_ema = None
 
     def calculate_rep_score(
         self,
@@ -70,11 +74,53 @@ class ScoringEngine:
         self.deductions = reasons
         return score, reasons
 
-    def get_live_quality_indicator(self, compensations, is_visible, pose_valid=True):
+    def get_live_quality_indicator(self, compensations, is_visible, pose_valid=True, analysis=None, state="START"):
         if not is_visible:
+            self.live_ema = None
             return 0, "Yetersiz Goruntu"
+
+        if analysis is None:
+            self.live_ema = None
+            if not pose_valid:
+                return 25, "Yanlis Pozisyon"
+            return 0, "Beklemede"
+
+        form_pen = float(analysis.get('form_penalty', 0.0))
+        if form_pen <= 0.0 and compensations:
+            form_pen = min(30.0, len(compensations) * 12.0)
+
+        angle = float(analysis.get('angle', 0.0))
+        start_th = float(analysis.get('start_thresh', 0.0))
+        peak_th = float(analysis.get('peak_thresh', 90.0))
+        is_inc = bool(analysis.get('is_increasing', True))
+        span = max(1.0, abs(peak_th - start_th))
+        raw_prog = (angle - start_th) / span if is_inc else (start_th - angle) / span
+        rom_prog = max(0.0, min(1.0, raw_prog))
+
         if not pose_valid:
-            return 25, "Yanlis Hareket"
-        if compensations:
-            return 55, "Form Bozuk"
-        return 95, "Form Dogru"
+            raw_score = max(15.0, min(42.0, 42.0 - form_pen * 0.4))
+        elif state == "START":
+            raw_score = max(30.0, min(88.0, 88.0 - form_pen))
+        else:
+            base_form = max(0.0, 76.0 - form_pen)
+            rom_bonus = rom_prog * 24.0
+            raw_score = max(15.0, min(100.0, base_form + rom_bonus))
+
+        if self.live_ema is None:
+            self.live_ema = raw_score
+        else:
+            self.live_ema = 0.28 * raw_score + 0.72 * self.live_ema
+
+        score = int(round(max(0.0, min(100.0, self.live_ema))))
+
+        if not pose_valid:
+            return score, "Yanlis Pozisyon"
+        if state == "START":
+            return score, "Hazir" if score >= 75 else "Pozisyonu Duzelt"
+        if score >= 88:
+            return score, "Cok Iyi"
+        if score >= 74:
+            return score, "Iyi Form"
+        if score >= 55:
+            return score, "Duzeltme Gerekli"
+        return score, "Form Bozuk"

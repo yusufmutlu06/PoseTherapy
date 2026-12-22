@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PoseTherapy - Akilli Fizik Tedavi ve Rehabilitasyon</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #0b1120; color: #e2e8f0; min-height: 100vh; }
+        header {
+            background: #111827; border-bottom: 1px solid #1e293b;
+            padding: 14px 28px; display: flex; align-items: center;
+            justify-content: space-between; flex-wrap: wrap; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-badge {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, #0ea5e9, #10b981);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; color: #fff; font-size: 18px;
+        }
+        .brand h1 { font-size: 20px; font-weight: 700; color: #f8fafc; }
+        .brand span { font-size: 12px; color: #94a3b8; display: block; }
+        nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tab-btn {
+            background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+            padding: 9px 16px; border-radius: 8px; cursor: pointer;
+            font-size: 13px; font-weight: 600; transition: 0.2s;
+        }
+        .tab-btn:hover { background: #334155; }
+        .tab-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+        .container { max-width: 1760px; width: 97%; margin: 14px auto; padding: 0 12px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .grid-live { display: grid; grid-template-columns: 1.85fr 1fr; gap: 18px; align-items: start; }
+        @media (max-width: 1100px) { .grid-live { grid-template-columns: 1fr; } }
+        .card {
+            background: #111827; border: 1px solid #1e293b;
+            border-radius: 14px; padding: 18px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+        .card-title {
+            font-size: 15px; font-weight: 700; color: #f1f5f9;
+            margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .source-bar {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+            background: #0f172a; border: 1px solid #1e293b; padding: 10px 12px;
+            border-radius: 10px; margin-bottom: 12px;
+        }
+        .video-wrap {
+            position: relative; width: 100%; border-radius: 12px; overflow: hidden;
+            background: #020617; border: 1px solid #334155;
+        }
+        .video-wrap img { width: 100%; max-height: 75vh; object-fit: contain; display: block; background: #020617; }
+        .turn-banner {
+            position: absolute; top: 12px; left: 12px; right: 12px;
+            padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(15, 23, 42, 0.85); border: 2px solid #38bdf8; color: #e0f2fe;
+        }
+        .turn-banner.watch { border-color: #f59e0b; background: rgba(69, 26, 3, 0.90); color: #fef3c7; }
+        .turn-banner.go { border-color: #10b981; background: rgba(6, 78, 59, 0.88); color: #d1fae5; }
+        .video-hud {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            padding: 14px 18px;
+            background: linear-gradient(0deg, rgba(2, 6, 23, 0.94) 0%, rgba(2, 6, 23, 0.72) 78%, rgba(2, 6, 23, 0) 100%);
+            display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+        }
+        .hud-left { flex: 1; min-width: 240px; }
+        .hud-ex { font-size: 15px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; }
+        .hud-feedback {
+            font-size: 24px; font-weight: 800; color: #ecfdf5; line-height: 1.25; margin-top: 2px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+        }
+        .hud-feedback.warn { color: #fde047; }
+        .hud-feedback.error { color: #fca5a5; }
+        .hud-metrics { display: flex; gap: 10px; align-items: center; }
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.9); border: 2px solid #334155;
+            border-radius: 10px; padding: 6px 14px; text-align: center; min-width: 82px;
+        }
+        .hud-pill .hlbl { font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+        .hud-pill .hval { font-size: 28px; font-weight: 900; color: #38bdf8; line-height: 1.1; }
+        .hud-pill.rep .hval { color: #10b981; }
+        .hud-pill.score .hval { color: #fbbf24; }
+        .video-wrap.theater {
+            position: fixed; inset: 0; z-index: 9999; border-radius: 0; border: none;
+            width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: #020617;
+        }
+        .video-wrap.theater img { width: 100%; height: 100%; max-height: 100vh; object-fit: contain; }
+        .video-wrap.theater .turn-banner { font-size: 22px; padding: 14px 22px; }
+        .video-wrap.theater .hud-ex { font-size: 20px; }
+        .video-wrap.theater .hud-feedback { font-size: 34px; }
+        .video-wrap.theater .hud-pill { padding: 10px 20px; min-width: 115px; }
+        .video-wrap.theater .hud-pill .hlbl { font-size: 14px; }
+        .video-wrap.theater .hud-pill .hval { font-size: 40px; }
+        .exit-theater-btn { display: none; }
+        .video-wrap.theater .exit-theater-btn { display: inline-flex; }
+        .legend {
+            display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px;
+            font-size: 12px; color: #94a3b8;
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .dot-green { width: 10px; height: 10px; border-radius: 50%; background: #10b981; display: inline-block; }
+        .dot-red { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block; }
+        .controls {
+            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center;
+        }
+        select, button.btn, label.file-btn {
+            padding: 8px 13px; border-radius: 8px; border: 1px solid #334155;
+            background: #1e293b; color: #f8fafc; font-size: 13px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        button.btn-primary { background: #0284c7; border-color: #38bdf8; font-weight: 600; }
+        button.btn-danger { background: #991b1b; border-color: #ef4444; font-weight: 600; }
+        button.btn-success { background: #047857; border-color: #10b981; font-weight: 600; }
+        button.btn-warn { background: #b45309; border-color: #f59e0b; font-weight: 600; }
+        label.file-btn { background: #4f46e5; border-color: #818cf8; font-weight: 600; }
+        label.file-btn input { display: none; }
+        .feedback-box {
+            padding: 15px 18px; border-radius: 10px; margin-bottom: 12px;
+            font-size: 18px; font-weight: 700; border-left: 5px solid #10b981;
+            background: #064e3b; color: #ecfdf5;
+        }
+        .feedback-box.warn { border-left-color: #f59e0b; background: #451a03; color: #fef3c7; }
+        .feedback-box.error { border-left-color: #ef4444; background: #450a0a; color: #fee2e2; }
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+        .stat-mini {
+            background: #0f172a; border: 1px solid #1e293b; border-radius: 10px;
+            padding: 10px; text-align: center;
+        }
+        .stat-mini .lbl { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
+        .stat-mini .val { font-size: 26px; font-weight: 800; color: #38bdf8; margin-top: 4px; }
+        .progress-wrap { margin-bottom: 12px; }
+        .progress-head { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; }
+        .progress-bar { height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid #334155; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.12s; }
+        .badge {
+            padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+            background: #1e293b; color: #38bdf8; border: 1px solid #334155;
+        }
+        .deductions { list-style: none; margin-top: 6px; }
+        .deductions li {
+            font-size: 12px; color: #fca5a5; padding: 6px 10px;
+            background: rgba(239, 68, 68, 0.12); border-radius: 6px; margin-bottom: 5px;
+        }
+        .skeleton-stage {
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        canvas.guide-canvas {
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            border: 2px solid #1e293b; border-radius: 12px;
+            width: 100%; max-width: 420px; height: 290px; display: block;
+        }
+        canvas.guide-canvas.highlighting { border-color: #f59e0b; box-shadow: 0 0 18px rgba(245, 158, 11, 0.25); }
+        .phase-pill {
+            font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px;
+            background: #1e293b; color: #38bdf8;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #1e293b; }
+        th { background: #0f172a; color: #94a3b8; font-weight: 600; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+        .chart-canvas { width: 100%; height: 220px; background: #020617; border-radius: 10px; border: 1px solid #1e293b; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="brand">
+        <div class="brand-badge">PT</div>
+        <div>
+            <h1>PoseTherapy</h1>
+            <span>Yapay Zeka Destekli Fizik Tedavi Siniflandirma, Iskelet Ogretici ve Video Analiz</span>
+        </div>
+    </div>
+    <nav>
+        <button class="tab-btn active" onclick="switchTab('live', this)">Canli Terapi &amp; Video Analiz</button>
+        <button class="tab-btn" onclick="switchTab('summary', this)">Seans Ozeti &amp; Rapor</button>
+        <button class="tab-btn" onclick="switchTab('models', this)">Model Karsilastirma (UI-PRMD)</button>
+    </nav>
+</header>
+
+<div class="container">
+    <div id="tab-live" class="tab-content active">
+        <div class="grid-live">
+            <div class="card">
+                <div class="card-title">
+                    <span>Goruntu Kaynagi &amp; Biyomekanik Analiz</span>
+                    <span id="cam-badge" class="badge">Kamera Aktif</span>
+                </div>
+
+                <div class="source-bar">
+                    <button class="btn btn-success" onclick="switchSourceWebcam()">Canli Kamera</button>
+                    <label class="file-btn">
+                        Video Yukle (.mp4/.avi)
+                        <input type="file" id="video-upload-input" accept="video/*" onchange="uploadVideoFile(this)">
+                    </label>
+                    <select id="video-list-select" onchange="playSelectedVideo()" style="flex:1; min-width:150px;">
+                        <option value="">Hazir video sec...</option>
+                    </select>
+                    <button id="pause-btn" class="btn btn-warn" onclick="togglePause()">Duraklat</button>
+                    <button id="restart-btn" class="btn" onclick="sendControl({action:'restart_video'})" style="display:none;">Basa Sar</button>
+                    <button id="theater-btn" class="btn btn-primary" onclick="toggleTheaterMode()">Tam Ekran (Uzaktan)</button>
+                </div>
+
+                <div id="video-wrap" class="video-wrap">
+                    <img id="video-stream" src="/video_feed" alt="Canli Akis">
+                    <div id="turn-banner" class="turn-banner go">
+                        <span id="turn-text">SIRA SENDE: Hareketi kontrollu sekilde yap</span>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <button id="skip-watch-btn" class="btn" style="padding:4px 10px; font-size:12px; display:none;" onclick="endWatchPhase()">Hemen Basla</button>
+                            <button class="btn btn-danger exit-theater-btn" onclick="toggleTheaterMode()">Tam Ekrandan Cik (ESC)</button>
+                        </div>
+                    </div>
+                    <div class="video-hud">
+                        <div class="hud-left">
+                            <div id="hud-ex" class="hud-ex">HAREKET BEKLENIYOR</div>
+                            <div id="hud-feedback" class="hud-feedback">Kameraya gorunur sekilde pozisyon alin</div>
+                        </div>
+                        <div class="hud-metrics">
+                            <div class="hud-pill rep">
+                                <div class="hlbl">Tekrar</div>
+                                <div id="hud-rep" class="hval">0</div>
+                            </div>
+                            <div class="hud-pill">
+                                <div class="hlbl">Aci</div>
+                                <div id="hud-angle" class="hval">0°</div>
+                            </div>
+                            <div class="hud-pill score">
+                                <div class="hlbl">Skor</div>
+                                <div id="hud-score" class="hval">%0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item"><span class="dot-green"></span> Yesil Kesikli: Hedef Pozisyon</div>
+                    <div class="legend-item"><span class="dot-red"></span> Kirmizi Isaret: Duzeltilecek Eklem</div>
+                    <div class="legend-item" id="vid-progress-wrap" style="display:none; color:#38bdf8;">
+                        Video Ilerleme: <strong id="vid-progress">%0</strong>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <select id="mode-select" onchange="onModeChange()">
+                        <option value="auto">Mod: Otomatik Hareket Tanima</option>
+                        <option value="manual">Mod: Egzersiz Sec (Once Iskelet Gostersin)</option>
+                    </select>
+                    <select id="exercise-select" onchange="onExerciseChange()" disabled></select>
+                    <button class="btn" onclick="sendControl({action:'reset_session'})">Seansi Sifirla</button>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <div class="card">
+                    <div class="card-title">
+                        <span>Iskelet Rehber Modeli (Once Izle, Sonra Yap)</span>
+                        <button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="startWatchPhase()">Tekrar Izle</button>
+                    </div>
+                    <div class="skeleton-stage">
+                        <canvas id="guide-canvas" class="guide-canvas" width="420" height="290"></canvas>
+                        <div id="anim-phase-pill" class="phase-pill">Iskelet Model Hazir</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span id="ex-name">Hareket Bekleniyor</span>
+                        <span id="ex-state" class="badge">START</span>
+                    </div>
+                    <div id="feedback-box" class="feedback-box">Kameraya tam gorunur sekilde pozisyon alin</div>
+
+                    <div class="progress-wrap">
+                        <div class="progress-head">
+                            <span>Anlik Eklem Acisi: <strong id="cur-angle">0°</strong></span>
+                            <span>Hedef Esik: <strong id="target-angle">90°</strong></span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="angle-fill" class="progress-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="stats-row">
+                        <div class="stat-mini">
+                            <div class="lbl">Tekrar</div>
+                            <div id="rep-count" class="val">0</div>
+                        </div>
+                        <div class="stat-mini">
+                            <div class="lbl">Son / Ort Skor</div>
+                            <div id="last-score" class="val">%0</div>
+                        </div>
+                        <div class="stat-mini">
+                            <div class="lbl">Anlik Dogruluk</div>
+                            <div id="quality-label" class="val" style="font-size:15px; padding-top:4px;">-</div>
+                        </div>
+                    </div>
+
+                    <div id="deductions-wrap" style="display:none;">
+                        <div style="font-size:12px; color:#94a3b8; font-weight:600;">Puan Kirilma Sebepleri:</div>
+                        <ul id="deductions-list" class="deductions"></ul>
+                    </div>
+
+                    <div id="recent-reps-wrap" style="margin-top:10px; border-top:1px solid #1e293b; padding-top:10px;">
+                        <div style="font-size:12px; color:#94a3b8; font-weight:600; margin-bottom:6px;">Seans Tekrar Sonuclari:</div>
+                        <div id="recent-reps-list" style="font-size:12px; color:#64748b;">Henuz tamamlanan tekrar yok...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-summary" class="tab-content">
+        <div class="stats-row" style="margin-bottom:20px;">
+            <div class="stat-mini">
+                <div class="lbl">Toplam Tamamlanan Tekrar</div>
+                <div id="sum-total-reps" class="val">0</div>
+            </div>
+            <div class="stat-mini">
+                <div class="lbl">Seans Ortalama Kalite Puani</div>
+                <div id="sum-avg-score" class="val">%0</div>
+            </div>
+            <div class="stat-mini">
+                <div class="lbl">En Sik Gorulen Hata</div>
+                <div id="sum-top-mistake" class="val" style="font-size:14px; padding-top:6px;">Hata Yok</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><span>Son Tekrarlar ve Puan Dokumu</span></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Egzersiz</th>
+                            <th>Sure</th>
+                            <th>Puan</th>
+                            <th>Tespit Edilen Hatalar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rep-table-body">
+                        <tr><td colspan="5" style="color:#64748b;">Henuz tamamlanmis tekrar yok.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card">
+                <div class="card-title"><span>Zaman Icinde Eklem Acisi Grafigi</span></div>
+                <canvas id="angle-chart" class="chart-canvas" width="560" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-models" class="tab-content">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">
+                    <span>Derin Ogrenme Model Karsilastirmasi (UI-PRMD)</span>
+                    <button class="btn btn-primary" onclick="loadBenchmark()">Modelleri Test Et</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Dogruluk (%)</th>
+                            <th>F1 Skoru (%)</th>
+                            <th>Parametre</th>
+                            <th>Sure (ms)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bench-body">
+                        <tr><td colspan="5" style="color:#64748b;">Sonuclari gormek icin 'Modelleri Test Et' butonuna basin.</td></tr>
+                    </tbody>
+                </table>
+                <div style="margin-top:16px;">
+                    <div class="card-title"><span>Secili Model Karmasiklik Matrisi</span>
+                        <select id="cm-model-select" onchange="renderSelectedCM()"></select>
+                    </div>
+                    <canvas id="cm-canvas" class="chart-canvas" width="560" height="280"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span>Tekil Zaman Serisi Dosyasi Siniflandirma Testi</span></div>
+                <div class="controls" style="margin-top:0; margin-bottom:14px;">
+                    <select id="test-model-select">
+                        <option value="lstm">BiLSTM Modeli</option>
+                        <option value="gru">BiGRU Modeli</option>
+                        <option value="cnn">1D-CNN Modeli</option>
+                        <option value="cnn_lstm">CNN-BiLSTM Modeli</option>
+                    </select>
+                    <select id="test-file-select"></select>
+                    <button class="btn btn-primary" onclick="runSinglePredict()">Tahmin Et</button>
+                </div>
+                <div id="predict-result" class="card" style="background:#0f172a; display:none;">
+                    <div style="font-size:13px; color:#94a3b8;">Tahmin Edilen Egzersiz:</div>
+                    <div id="pred-class" style="font-size:24px; font-weight:800; color:#10b981; margin:4px 0;">-</div>
+                    <div id="pred-conf" style="font-size:13px; color:#38bdf8; margin-bottom:10px;">Guven: -</div>
+                    <div id="pred-bars"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentAnimType = "idle";
+let currentAnimTitle = "Hareket Bekleniyor";
+let exercisesPopulated = false;
+let benchmarkData = [];
+let animPhase = 0;
+let watchTimer = null;
+let watchRemaining = 0;
+let isWatchingDemo = false;
+
+function toggleTheaterMode() {
+    const wrap = document.getElementById('video-wrap');
+    const isNowTheater = !wrap.classList.contains('theater');
+    wrap.classList.toggle('theater', isNowTheater);
+    if (isNowTheater) {
+        if (wrap.requestFullscreen) {
+            wrap.requestFullscreen().catch(() => {});
+        }
+    } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+        }
+    }
+}
+
+document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) {
+        const wrap = document.getElementById('video-wrap');
+        if (wrap) wrap.classList.remove('theater');
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const wrap = document.getElementById('video-wrap');
+        if (wrap && wrap.classList.contains('theater')) {
+            wrap.classList.remove('theater');
+        }
+    }
+});
+
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+    if (name === 'summary') loadSummary();
+    if (name === 'models' && benchmarkData.length === 0) loadBenchmark();
+}
+
+async function sendControl(payload) {
+    await fetch('/api/control', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    });
+}
+
+function startWatchPhase() {
+    isWatchingDemo = true;
+    watchRemaining = 5;
+    animPhase = 0;
+    const banner = document.getElementById('turn-banner');
+    const canvas = document.getElementById('guide-canvas');
+    banner.className = 'turn-banner watch';
+    canvas.classList.add('highlighting');
+    document.getElementById('skip-watch-btn').style.display = 'inline-block';
+    updateWatchText();
+
+    if (watchTimer) clearInterval(watchTimer);
+    watchTimer = setInterval(() => {
+        watchRemaining -= 1;
+        if (watchRemaining <= 0) {
+            endWatchPhase();
+        } else {
+            updateWatchText();
+        }
+    }, 1000);
+}
+
+function updateWatchText() {
+    document.getElementById('turn-text').textContent =
+        `ONCE IZLE: Iskelet model hareketi gosteriyor (${watchRemaining} sn)...`;
+}
+
+function endWatchPhase() {
+    if (watchTimer) {
+        clearInterval(watchTimer);
+        watchTimer = null;
+    }
+    isWatchingDemo = false;
+    const banner = document.getElementById('turn-banner');
+    const canvas = document.getElementById('guide-canvas');
+    banner.className = 'turn-banner go';
+    canvas.classList.remove('highlighting');
+    document.getElementById('skip-watch-btn').style.display = 'none';
+    document.getElementById('turn-text').textContent =
+        'SIRA SENDE: Simdi hareketi iskelet gibi kontrollu yap!';
+}
+
+function onModeChange() {
+    const mode = document.getElementById('mode-select').value;
+    const exSel = document.getElementById('exercise-select');
+    exSel.disabled = (mode === 'auto');
+    sendControl({action: 'set_mode', mode: mode, exercise: exSel.value});
+    if (mode === 'manual') {
+        startWatchPhase();
+    } else {
+        endWatchPhase();
+    }
+}
+
+function onExerciseChange() {
+    const mode = document.getElementById('mode-select').value;
+    const ex = document.getElementById('exercise-select').value;
+    sendControl({action: 'set_mode', mode: mode, exercise: ex});
+    if (mode === 'manual') {
+        startWatchPhase();
+    }
+}
+
+function switchSourceWebcam() {
+    sendControl({action: 'start_camera'});
+}
+
+async function uploadVideoFile(input) {
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    document.getElementById('cam-badge').textContent = 'Video Yukleniyor...';
+    const res = await fetch('/api/upload_video?filename=' + encodeURIComponent(file.name), {
+        method: 'POST',
+        body: file
+    });
+    const data = await res.json();
+    if (data.ok) {
+        refreshVideoList(data.videos, data.filename);
+    }
+    input.value = '';
+}
+
+function playSelectedVideo() {
+    const sel = document.getElementById('video-list-select');
+    if (sel.value) {
+        sendControl({action: 'start_video', filename: sel.value});
+    }
+}
+
+async function togglePause() {
+    const res = await fetch('/api/control', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'toggle_pause'})
+    });
+    const data = await res.json();
+    document.getElementById('pause-btn').textContent = data.paused ? 'Devam Et' : 'Duraklat';
+}
+
+function refreshVideoList(videos, selectedName) {
+    const sel = document.getElementById('video-list-select');
+    const current = selectedName || sel.value;
+    sel.innerHTML = '<option value="">Hazir video sec...</option>';
+    (videos || []).forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        if (v === current) opt.selected = true;
+        sel.appendChild(opt);
+    });
+}
+
+async function pollStatus() {
+    try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        if (!exercisesPopulated && data.exercises) {
+            const sel = document.getElementById('exercise-select');
+            sel.innerHTML = '';
+            data.exercises.forEach(ex => {
+                const opt = document.createElement('option');
+                opt.value = ex;
+                opt.textContent = (data.guides[ex] ? data.guides[ex].tr_name : ex);
+                sel.appendChild(opt);
+            });
+            exercisesPopulated = true;
+            refreshVideoList(data.videos, data.video_file);
+        }
+
+        const isVideo = data.source === 'video';
+        const pauseBtn = document.getElementById('pause-btn');
+        const isStoppedOrPaused = data.paused || !data.camera_running;
+        pauseBtn.textContent = isStoppedOrPaused ? 'Devam Et' : 'Duraklat';
+        pauseBtn.className = isStoppedOrPaused ? 'btn btn-success' : 'btn btn-warn';
+        document.getElementById('restart-btn').style.display = isVideo ? 'inline-block' : 'none';
+        document.getElementById('vid-progress-wrap').style.display = isVideo ? 'flex' : 'none';
+        document.getElementById('vid-progress').textContent = '%' + (data.video_progress || 0);
+
+        if (isVideo) {
+            document.getElementById('cam-badge').textContent = 'Video Analizi: ' + data.video_file;
+            if (!isWatchingDemo) {
+                document.getElementById('turn-text').textContent = 'VIDEO ANALIZ MODU: Kayit inceleniyor...';
+            }
+        } else {
+            document.getElementById('cam-badge').textContent = data.camera_running ? 'Canli Kamera Aktif' : 'Kamera Kapali';
+        }
+
+        document.getElementById('ex-name').textContent = data.tr_name || data.active_exercise;
+        document.getElementById('ex-state').textContent = data.state;
+        document.getElementById('cur-angle').textContent = Math.round(data.angle) + '°';
+        document.getElementById('target-angle').textContent = Math.round(data.peak_thresh) + '°';
+        document.getElementById('rep-count').textContent = data.rep_count;
+        const avgPart = data.rep_count > 0 ? ` / %${Math.round(data.avg_score || 0)}` : '';
+        document.getElementById('last-score').textContent = '%' + data.last_score + avgPart;
+        document.getElementById('quality-label').textContent = `%${data.quality_score || 0} ${data.quality_label}`;
+
+        const recList = document.getElementById('recent-reps-list');
+        if (data.recent_reps && data.recent_reps.length > 0) {
+            recList.innerHTML = data.recent_reps.map(r => {
+                const err = r.deductions && r.deductions.length ? r.deductions[0] : 'Dogru Form';
+                const col = r.score >= 80 ? '#10b981' : (r.score >= 55 ? '#f59e0b' : '#ef4444');
+                return `<div style="display:flex; justify-content:space-between; padding:5px 8px; background:#0f172a; border-radius:6px; margin-bottom:4px; color:#e2e8f0;">
+                    <span>#${r.rep} ${r.exercise} (${r.duration}s)</span>
+                    <span style="color:${col}; font-weight:700;">%${r.score} - ${err}</span>
+                </div>`;
+            }).join('');
+        } else {
+            recList.innerHTML = '<span style="color:#64748b;">Henuz tamamlanan tekrar yok...</span>';
+        }
+
+        if (document.getElementById('tab-summary').classList.contains('active')) {
+            loadSummary();
+        }
+
+        const fbBox = document.getElementById('feedback-box');
+        fbBox.textContent = data.feedback;
+        fbBox.className = 'feedback-box';
+        const hudFb = document.getElementById('hud-feedback');
+        hudFb.textContent = data.feedback;
+        hudFb.className = 'hud-feedback';
+        if (!data.is_visible || data.pose_valid === false) {
+            fbBox.classList.add('error');
+            hudFb.classList.add('error');
+        } else if (data.compensations && data.compensations.length > 0) {
+            fbBox.classList.add('warn');
+            hudFb.classList.add('warn');
+        }
+
+        document.getElementById('hud-ex').textContent = (data.tr_name || data.active_exercise || 'HAREKET BEKLENIYOR') + '  •  ' + data.state;
+        document.getElementById('hud-rep').textContent = data.rep_count;
+        document.getElementById('hud-angle').textContent = Math.round(data.angle) + '°';
+        document.getElementById('hud-score').textContent = '%' + data.last_score;
+
+        let pct = 0;
+        if (data.is_increasing) {
+            const span = Math.max(1, data.peak_thresh - data.start_thresh);
+            pct = ((data.angle - data.start_thresh) / span) * 100;
+        } else {
+            const span = Math.max(1, data.start_thresh - data.peak_thresh);
+            pct = ((data.start_thresh - data.angle) / span) * 100;
+        }
+        pct = Math.max(0, Math.min(100, pct));
+        document.getElementById('angle-fill').style.width = pct + '%';
+
+        const dedWrap = document.getElementById('deductions-wrap');
+        const dedList = document.getElementById('deductions-list');
+        if (data.last_deductions && data.last_deductions.length > 0) {
+            dedWrap.style.display = 'block';
+            dedList.innerHTML = '';
+            data.last_deductions.forEach(d => {
+                const li = document.createElement('li');
+                li.textContent = d;
+                dedList.appendChild(li);
+            });
+        } else {
+            dedWrap.style.display = 'none';
+        }
+
+        const guideKey = (data.mode === 'manual') ? data.selected_exercise : data.active_exercise;
+        const guide = data.guides && data.guides[guideKey];
+        if (guide) {
+            currentAnimType = guide.anim_type || "idle";
+            currentAnimTitle = guide.tr_name || guideKey;
+        } else {
+            currentAnimType = "idle";
+            currentAnimTitle = "Hareket Algilaniyor...";
+        }
+    } catch (e) {}
+}
+
+function drawLimb(ctx, a, b, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+}
+
+function drawJoint(ctx, p, color, radius) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], radius, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function drawStickGuide() {
+    const canvas = document.getElementById('guide-canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    animPhase += 0.035;
+    const rawSin = Math.sin(animPhase);
+    const t = Math.pow((rawSin + 1) / 2, 1.15);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 12px Segoe UI';
+    ctx.fillText(currentAnimTitle, 14, 22);
+
+    let phaseLabel = "1. Baslangic Pozisyonu";
+    if (currentAnimType === 'idle') {
+        phaseLabel = "Video veya kameradan hareket bekleniyor";
+    } else if (t > 0.85) {
+        phaseLabel = "3. Hedef Acida Kisa Bekle";
+    } else if (t > 0.2 && Math.cos(animPhase) > 0) {
+        phaseLabel = "2. Hedef Pozisyona Hareket";
+    } else if (t > 0.2 && Math.cos(animPhase) <= 0) {
+        phaseLabel = "4. Kontrollu Baslangica Donus";
+    }
+    document.getElementById('anim-phase-pill').textContent = phaseLabel;
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(50, 262);
+    ctx.lineTo(370, 262);
+    ctx.stroke();
+
+    const cx = 210;
+    const sideViews = new Set([
+        'shoulder_flexion', 'shoulder_extension', 'biceps_curl',
+        'triceps_extension', 'lunge', 'leg_raise', 'calf_raise'
+    ]);
+    const isSide = sideViews.has(currentAnimType);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '11px Segoe UI';
+    ctx.fillText(isSide ? 'Yan Profil' : 'On Profil', 348, 22);
+
+    let degText = "";
+    let activeJoint = null;
+
+    if (isSide) {
+        let head = [cx, 54];
+        let sh = [cx, 84];
+        let hip = [cx, 152];
+        let el = [cx, 122];
+        let wr = [cx, 158];
+        let kn1 = [cx + 4, 206], ank1 = [cx + 4, 258];
+        let kn2 = [cx - 4, 206], ank2 = [cx - 4, 258];
+
+        if (currentAnimType === 'shoulder_flexion') {
+            const ang = t * (Math.PI * 0.82);
+            el = [sh[0] + Math.sin(ang) * 38, sh[1] + Math.cos(ang) * 38];
+            wr = [el[0] + Math.sin(ang) * 36, el[1] + Math.cos(ang) * 36];
+            degText = Math.round(t * 150) + "°";
+            activeJoint = sh;
+        } else if (currentAnimType === 'shoulder_extension') {
+            const ang = t * 0.92;
+            el = [sh[0] - Math.sin(ang) * 38, sh[1] + Math.cos(ang) * 38];
+            wr = [el[0] - Math.sin(ang) * 36, el[1] + Math.cos(ang) * 36];
+            degText = Math.round(t * 52) + "°";
+            activeJoint = sh;
+        } else if (currentAnimType === 'biceps_curl') {
+            el = [sh[0], sh[1] + 40];
+            const ang = t * 2.25;
+            wr = [el[0] + Math.sin(ang) * 36, el[1] + Math.cos(ang) * 36];
+            degText = Math.round(165 - t * 125) + "°";
+            activeJoint = el;
+        } else if (currentAnimType === 'triceps_extension') {
+            el = [sh[0], sh[1] + 40];
+            const ang = (1 - t) * 1.55;
+            wr = [el[0] + Math.sin(ang) * 36, el[1] + Math.cos(ang) * 36];
+            degText = Math.round(85 + t * 85) + "°";
+            activeJoint = el;
+        } else if (currentAnimType === 'lunge') {
+            const drop = t * 34;
+            head = [cx, 54 + drop];
+            sh = [cx, 84 + drop];
+            hip = [cx, 152 + drop];
+            el = [sh[0] + 6, sh[1] + 34];
+            wr = [el[0] + 8, el[1] + 24];
+            kn1 = [cx + 46, 186 + drop * 0.35];
+            ank1 = [cx + 48, 258];
+            kn2 = [cx - 30, 212 + drop * 0.75];
+            ank2 = [cx - 58, 258];
+            degText = Math.round(165 - t * 75) + "°";
+            activeJoint = kn1;
+        } else if (currentAnimType === 'leg_raise') {
+            const ang = t * 1.1;
+            kn1 = [hip[0] + Math.sin(ang) * 52, hip[1] + Math.cos(ang) * 52];
+            ank1 = [kn1[0] + Math.sin(ang) * 52, kn1[1] + Math.cos(ang) * 52];
+            degText = Math.round(175 - t * 65) + "°";
+            activeJoint = hip;
+        } else if (currentAnimType === 'calf_raise') {
+            const lift = t * 18;
+            head[1] -= lift; sh[1] -= lift; hip[1] -= lift;
+            el[1] -= lift; wr[1] -= lift;
+            kn1[1] -= lift; kn2[1] -= lift;
+            ank1[1] -= lift * 0.85; ank2[1] -= lift * 0.85;
+            degText = "Topuk Yukari";
+            activeJoint = ank1;
+        }
+
+        drawLimb(ctx, hip, kn2, '#0369a1', 5);
+        drawLimb(ctx, kn2, ank2, '#0369a1', 5);
+        drawLimb(ctx, sh, hip, '#38bdf8', 6);
+        drawLimb(ctx, hip, kn1, '#10b981', 6);
+        drawLimb(ctx, kn1, ank1, '#10b981', 6);
+        drawLimb(ctx, sh, el, '#22c55e', 6);
+        drawLimb(ctx, el, wr, '#22c55e', 6);
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(head[0], head[1], 15, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(head[0] + 15, head[1] - 1, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        [sh, el, wr, hip, kn1, ank1].forEach(pt => drawJoint(ctx, pt, '#f8fafc', 4.5));
+    } else {
+        let head = [cx, 50];
+        let neck = [cx, 74];
+        let lSh = [cx - 26, 82], rSh = [cx + 26, 82];
+        let lHip = [cx - 18, 152], rHip = [cx + 18, 152];
+        let lEl = [cx - 32, 120], rEl = [cx + 32, 120];
+        let lWr = [cx - 34, 158], rWr = [cx + 34, 158];
+        let lKn = [cx - 20, 206], rKn = [cx + 20, 206];
+        let lAnk = [cx - 20, 258], rAnk = [cx + 20, 258];
+
+        if (currentAnimType === 'shoulder_abduction') {
+            const ang = 0.18 + t * (Math.PI * 0.80);
+            lEl = [lSh[0] - Math.sin(ang) * 38, lSh[1] + Math.cos(ang) * 38];
+            lWr = [lEl[0] - Math.sin(ang) * 36, lEl[1] + Math.cos(ang) * 36];
+            rEl = [rSh[0] + Math.sin(ang) * 38, rSh[1] + Math.cos(ang) * 38];
+            rWr = [rEl[0] + Math.sin(ang) * 36, rEl[1] + Math.cos(ang) * 36];
+            degText = Math.round(15 + t * 145) + "°";
+            activeJoint = rSh;
+        } else if (currentAnimType === 'shoulder_rotation') {
+            lEl = [lSh[0] - 8, lSh[1] + 40];
+            rEl = [rSh[0] + 8, rSh[1] + 40];
+            lWr = [lEl[0] - 8 - t * 30, lEl[1] - 4];
+            rWr = [rEl[0] + 8 + t * 30, rEl[1] - 4];
+            degText = Math.round(t * 60) + "°";
+            activeJoint = rEl;
+        } else if (currentAnimType === 'wall_slide') {
+            const lift = t * 56;
+            lEl = [cx - 50, 96 - lift * 0.6];
+            rEl = [cx + 50, 96 - lift * 0.6];
+            lWr = [cx - 52, 60 - lift];
+            rWr = [cx + 52, 60 - lift];
+            degText = Math.round(85 + t * 60) + "°";
+            activeJoint = rSh;
+        } else if (currentAnimType === 'squat') {
+            const drop = t * 46;
+            head[1] += drop; neck[1] += drop;
+            lSh[1] += drop; rSh[1] += drop;
+            lHip[1] += drop; rHip[1] += drop;
+            lEl = [lSh[0] - 20, lSh[1] + 18]; rEl = [rSh[0] + 20, rSh[1] + 18];
+            lWr = [lEl[0] - 12, lEl[1] - 8]; rWr = [rEl[0] + 12, rEl[1] - 8];
+            lKn = [cx - 34, 206 + drop * 0.2];
+            rKn = [cx + 34, 206 + drop * 0.2];
+            lAnk = [cx - 28, 258];
+            rAnk = [cx + 28, 258];
+            degText = Math.round(170 - t * 80) + "°";
+            activeJoint = rKn;
+        } else if (currentAnimType === 'side_lunge') {
+            const shift = t * 38;
+            const drop = t * 30;
+            head[0] += shift; head[1] += drop;
+            neck[0] += shift; neck[1] += drop;
+            lSh[0] += shift; lSh[1] += drop;
+            rSh[0] += shift; rSh[1] += drop;
+            lHip[0] += shift; lHip[1] += drop;
+            rHip[0] += shift; rHip[1] += drop;
+            lEl = [lSh[0] - 10, lSh[1] + 32]; rEl = [rSh[0] + 10, rSh[1] + 32];
+            lWr = [lEl[0], lEl[1] + 24]; rWr = [rEl[0], rEl[1] + 24];
+            lAnk = [cx - 56, 258];
+            lKn = [(lHip[0] + lAnk[0]) / 2, (lHip[1] + lAnk[1]) / 2];
+            rAnk = [cx + 56, 258];
+            rKn = [cx + 58 + shift * 0.25, 208 + drop * 0.35];
+            degText = Math.round(170 - t * 65) + "°";
+            activeJoint = rKn;
+        } else if (currentAnimType === 'hip_abduction') {
+            const ang = t * 0.65;
+            rKn = [rHip[0] + Math.sin(ang) * 52, rHip[1] + Math.cos(ang) * 52];
+            rAnk = [rKn[0] + Math.sin(ang) * 52, rKn[1] + Math.cos(ang) * 52];
+            degText = Math.round(90 + t * 38) + "°";
+            activeJoint = rHip;
+        } else if (currentAnimType === 'single_leg_balance') {
+            const lift = t * 44;
+            rKn = [rHip[0] + 10, rHip[1] + 46 - lift * 0.6];
+            rAnk = [rKn[0] - 4, rKn[1] + 48 - lift * 0.2];
+            degText = "Denge";
+            activeJoint = rAnk;
+        }
+
+        drawLimb(ctx, lSh, rSh, '#38bdf8', 5);
+        drawLimb(ctx, lHip, rHip, '#38bdf8', 5);
+        drawLimb(ctx, neck, [(lHip[0] + rHip[0]) / 2, (lHip[1] + rHip[1]) / 2], '#38bdf8', 6);
+        drawLimb(ctx, lSh, lEl, '#10b981', 5);
+        drawLimb(ctx, lEl, lWr, '#10b981', 5);
+        drawLimb(ctx, rSh, rEl, '#22c55e', 6);
+        drawLimb(ctx, rEl, rWr, '#22c55e', 6);
+        drawLimb(ctx, lHip, lKn, '#0ea5e9', 6);
+        drawLimb(ctx, lKn, lAnk, '#0ea5e9', 6);
+        drawLimb(ctx, rHip, rKn, '#10b981', 6);
+        drawLimb(ctx, rKn, rAnk, '#10b981', 6);
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(head[0], head[1], 15, 0, Math.PI * 2);
+        ctx.stroke();
+
+        [lSh, rSh, lEl, rEl, lWr, rWr, lHip, rHip, lKn, rKn, lAnk, rAnk].forEach(pt => {
+            drawJoint(ctx, pt, '#f8fafc', 4.5);
+        });
+    }
+
+    if (activeJoint && degText) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(activeJoint[0], activeJoint[1], 14, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 14px Segoe UI';
+        ctx.fillText(degText, activeJoint[0] + 18, activeJoint[1] - 10);
+    }
+
+    requestAnimationFrame(drawStickGuide);
+}
+
+async function loadSummary() {
+    const res = await fetch('/api/summary');
+    const data = await res.json();
+    document.getElementById('sum-total-reps').textContent = data.total_reps;
+    document.getElementById('sum-avg-score').textContent = '%' + data.avg_score;
+    document.getElementById('sum-top-mistake').textContent =
+        (data.top_mistakes && data.top_mistakes.length > 0)
+        ? `${data.top_mistakes[0].mistake} (${data.top_mistakes[0].count}x)`
+        : 'Hata Yok';
+
+    const tbody = document.getElementById('rep-table-body');
+    if (!data.rep_history || data.rep_history.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Henuz tamamlanmis tekrar yok.</td></tr>';
+    } else {
+        tbody.innerHTML = '';
+        data.rep_history.forEach(r => {
+            const tr = document.createElement('tr');
+            const errText = r.deductions.length ? r.deductions.join(', ') : 'Kusursuz';
+            tr.innerHTML = `<td>${r.rep}</td><td>${r.exercise}</td><td>${r.duration}s</td><td><strong>%${r.score}</strong></td><td>${errText}</td>`;
+            tbody.appendChild(tr);
+        });
+    }
+    drawAngleChart(data.angle_history || []);
+}
+
+function drawAngleChart(values) {
+    const canvas = document.getElementById('angle-chart');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    for (let y = 40; y < 200; y += 40) {
+        ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(540, y); ctx.stroke();
+    }
+
+    if (values.length < 2) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px Segoe UI';
+        ctx.fillText('Grafik icin hareket verisi bekleniyor...', 175, 115);
+        return;
+    }
+
+    const maxV = Math.max(180, ...values);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    values.forEach((v, i) => {
+        const x = 30 + (i / (values.length - 1)) * 505;
+        const y = 200 - (v / maxV) * 175;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+}
+
+async function loadBenchmark() {
+    const res = await fetch('/api/benchmark');
+    const data = await res.json();
+    benchmarkData = data.models || [];
+    const tbody = document.getElementById('bench-body');
+    const cmSel = document.getElementById('cm-model-select');
+    tbody.innerHTML = '';
+    cmSel.innerHTML = '';
+
+    benchmarkData.forEach((m, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><strong>${m.model}</strong></td><td>%${m.accuracy}</td><td>%${m.f1_score}</td><td>${m.params.toLocaleString()}</td><td>${m.inference_ms} ms</td>`;
+        tbody.appendChild(tr);
+
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = m.model;
+        cmSel.appendChild(opt);
+    });
+    if (benchmarkData.length > 0) renderSelectedCM();
+}
+
+function renderSelectedCM() {
+    const idx = parseInt(document.getElementById('cm-model-select').value || '0');
+    const m = benchmarkData[idx];
+    if (!m) return;
+
+    const canvas = document.getElementById('cm-canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const cm = m.confusion_matrix;
+    const n = cm.length;
+    if (n === 0) return;
+
+    const padL = 120, padT = 20;
+    const cellW = (canvas.width - padL - 20) / n;
+    const cellH = (canvas.height - padT - 30) / n;
+    const maxVal = Math.max(1, ...cm.flat());
+
+    for (let i = 0; i < n; i++) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px Segoe UI';
+        const lbl = (m.class_names[i] || ('S' + i)).slice(0, 16);
+        ctx.fillText(lbl, 6, padT + i * cellH + cellH * 0.65);
+
+        for (let j = 0; j < n; j++) {
+            const v = cm[i][j];
+            const alpha = 0.15 + (v / maxVal) * 0.85;
+            ctx.fillStyle = v > 0 ? `rgba(14, 165, 233, ${alpha})` : '#0f172a';
+            ctx.fillRect(padL + j * cellW, padT + i * cellH, cellW - 2, cellH - 2);
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '11px Segoe UI';
+            ctx.fillText(String(v), padL + j * cellW + cellW / 2 - 4, padT + i * cellH + cellH / 2 + 4);
+        }
+    }
+}
+
+async function loadFiles() {
+    const res = await fetch('/api/files');
+    const data = await res.json();
+    const sel = document.getElementById('test-file-select');
+    sel.innerHTML = '';
+    (data.files || []).forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = f;
+        sel.appendChild(opt);
+    });
+}
+
+async function runSinglePredict() {
+    const model = document.getElementById('test-model-select').value;
+    const file = document.getElementById('test-file-select').value;
+    const res = await fetch('/api/control', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'predict_file', model: model, file: file})
+    });
+    const data = await res.json();
+    if (data.ok && data.result) {
+        const r = data.result;
+        document.getElementById('predict-result').style.display = 'block';
+        document.getElementById('pred-class').textContent = r.prediction;
+        document.getElementById('pred-conf').textContent = `Model: ${r.model}  |  Guven: %${r.confidence}`;
+        const bars = document.getElementById('pred-bars');
+        bars.innerHTML = '';
+        r.probabilities.forEach(p => {
+            bars.innerHTML += `<div style="margin-bottom:6px; font-size:12px;">
+                <div style="display:flex; justify-content:space-between;"><span>${p.name}</span><span>%${p.prob}</span></div>
+                <div style="height:6px; background:#1e293b; border-radius:4px;"><div style="width:${p.prob}%; height:100%; background:#38bdf8; border-radius:4px;"></div></div>
+            </div>`;
+        });
+    }
+}
+
+loadFiles();
+setInterval(pollStatus, 180);
+drawStickGuide();
+</script>
+</body>
+</html>

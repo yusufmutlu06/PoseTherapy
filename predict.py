@@ -5,6 +5,7 @@ import numpy as np
 from src.models.lstm_model import RehabLSTM
 from src.models.gru_model import RehabGRU
 from src.models.cnn_model import Rehab1DCNN
+from src.models.cnn_lstm_model import RehabCNNLSTM
 from src.data_preprocessing import (
     load_uiprmd_file,
     interpolate_missing_values,
@@ -19,11 +20,13 @@ def build_model(model_type, n_features, n_classes):
         return RehabGRU(input_size=n_features, hidden_size=64, num_classes=n_classes)
     elif model_type.lower() == 'cnn':
         return Rehab1DCNN(input_size=n_features, num_classes=n_classes)
+    elif model_type.lower() == 'cnn_lstm':
+        return RehabCNNLSTM(input_size=n_features, hidden_size=64, num_classes=n_classes)
     raise ValueError("Gecersiz model")
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--model', type=str, default='lstm', choices=['lstm', 'gru', 'cnn'])
+    parser.add_argument('--model', type=str, default='lstm', choices=['lstm', 'gru', 'cnn', 'cnn_lstm'])
     parser.add_argument('--file', type=str, default='data/m07_s01_e01_angles.txt')
     args = parser.parse_args()
 

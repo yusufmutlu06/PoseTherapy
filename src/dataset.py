@@ -2,7 +2,11 @@ import os
 import torch
 from torch.utils.data import Dataset, DataLoader
 import numpy as np
-from src.data_preprocessing import load_uiprmd_data
+from src.data_preprocessing import (
+    load_uiprmd_data,
+    interpolate_missing_values,
+    apply_moving_average_filter
+)
 
 class RehabWindowDataset(Dataset):
     def __init__(self, windows, labels, n_features=132, window_size=24):
@@ -43,7 +47,7 @@ def get_dataloaders(
 ):
     if data_dir is None:
         data_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'data'))
-    X_list, y_list, class_names = load_uiprmd_data(data_dir, data_type=data_type)
+    X_list, y_list, class_names = load_uiprmd_data(data_dir, data_type=data_type, apply_filter=False)
     n_features = X_list[0].shape[1]
 
     train_windows, train_labels = [], []
@@ -52,8 +56,8 @@ def get_dataloaders(
     for seq, label in zip(X_list, y_list):
         n = len(seq)
         split_point = int(n * (1.0 - val_split))
-        train_seq = seq[:split_point]
-        val_seq = seq[split_point:]
+        train_seq = apply_moving_average_filter(interpolate_missing_values(seq[:split_point]))
+        val_seq = apply_moving_average_filter(interpolate_missing_values(seq[split_point:]))
 
         tw, tl = extract_windows(train_seq, label, window_size, step_size)
         vw, vl = extract_windows(val_seq, label, window_size, step_size)
